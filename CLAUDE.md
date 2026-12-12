@@ -164,6 +164,7 @@ When the owner says "refresh prices" (or similar): run `scripts/refresh_prices.p
 Offer these after first run. Create them only when the owner agrees. In the Claude desktop app, local scheduled tasks run only while the app is open; a missed run starts on the next launch.
 
 - **Weekly prices**: once a week after the US market closes (for example Friday afternoon, local time). It runs the "Refresh prices on request" steps and flags any holding that needs an early review.
+- **Daily earnings check**: every weekday afternoon after the US market closes. It runs `scripts/earnings_check.py` and, for each company it lists as RE-RUN, runs analyze-stock `refresh`, then logs the re-run with `scripts/log_rerun.py`. SEC filings are the most reliable source; that source runs only when `SEC_USER_AGENT` is set to a name and contact address the owner chooses. Without it the script falls back to Nasdaq's free earnings calendar.
 - **Monthly review**: once a month on a fixed day. It runs the `portfolio-review` skill and writes the meeting letter. A full re-analysis of each stock happens once a year inside it; after an earnings report or a call-price crossing, it runs a short refresh instead.
 
 ## Files
@@ -175,6 +176,8 @@ Offer these after first run. Create them only when the owner agrees. In the Clau
 | `scripts/refresh_prices.py` | Pulls prices from Yahoo Finance into `data/prices.json` | yes |
 | `scripts/build_tracker.py` | Builds the six page data files into `build/` | yes |
 | `scripts/validate.py` | Checks holdings, trades, and valuation files | yes |
+| `scripts/earnings_check.py` | Lists valued companies that reported earnings since their last analysis | yes |
+| `scripts/log_rerun.py` | Adds one dated line to `reviews/reruns.jsonl` after each re-run | yes |
 | `examples/` | Fictional samples that show each personal file's shape | yes |
 | `data/watchlist.json` | Tickers to price but not owned | yes (template) |
 | `data/holdings.json`, `data/trades.jsonl`, `data/prices.json`, `data/investor-profile.json`, `data/targets.json`, `data/valuations/` | The owner's data | no |

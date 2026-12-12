@@ -1,6 +1,6 @@
 ---
 name: portfolio-review
-description: Run the 30-day review of the owner's whole portfolio. Runs the script-only monthly check, refreshes only the holdings whose earnings came out or whose price crossed a call price (buy below or sell above), then checks concentration, account fit (each account's purpose and date), shared risk with the owner's job, cash, and drift, and proposes a short, ordered list of rebalancing moves with their tax cost. Writes an advisor-style meeting letter that the tracker page shows. Use when the user says "run the portfolio review", "monthly review", "rebalance check", "how's the portfolio", or when the monthly scheduled task fires. Also use for an off-cycle review when the tracker flags a holding (the price crossed a call price, or an earnings report came out). Analysis only; the owner places every trade.
+description: Run the monthly review of the owner's whole portfolio. Runs the script-only monthly check, refreshes only the holdings whose earnings came out or whose price crossed a call price (buy below or sell above), then checks concentration, account fit (each account's purpose and date), shared risk with the owner's job, cash, and drift, and proposes a short, ordered list of rebalancing moves with their tax cost. Writes an advisor-style meeting letter that the tracker page shows. Use when the user says "run the portfolio review", "monthly review", "rebalance check", "how's the portfolio", or when the monthly scheduled task fires. Also use for an off-cycle review when the tracker flags a holding (the price crossed a call price, or an earnings report came out). Analysis only; the owner places every trade.
 ---
 
 # portfolio-review
@@ -33,7 +33,9 @@ Start with the script, not an agent:
 python3 .claude/skills/analyze-stock/scripts/record.py monthly-check
 ```
 
-It compares each holding's price with its call prices (80% and 120% of my value) and reads the next earnings date on each record. It says, per stock, whether a refresh or a full analysis is due. For a ten-year holder, value moves about 8% to 10% a year, so most months most holdings need no agent.
+Then run `python3 scripts/earnings_check.py`: every company it lists as RE-RUN reported earnings since its last analysis and gets a refresh, whatever monthly-check says. Most records carry no next earnings date, so monthly-check alone misses most reports.
+
+monthly-check compares each holding's price with its call prices (80% and 120% of my value) and reads the next earnings date on each record. It says, per stock, whether a refresh or a full analysis is due. For a ten-year holder, value moves about 8% to 10% a year, so most months most holdings need no agent.
 
 Build the list from holdings. For each ticker:
 
@@ -99,4 +101,4 @@ The hurdle rate and the action prices live here. The buy-below price needs the h
 
 ## Off-cycle review
 
-When the tracker's `needs_review` flag is set for a holding (the price crossed a call price since the last review, or the next earnings report came out), run analyze-stock `refresh` on that holding alone, then steps 3 and 4 only if the result changes a move. Do not rerun the whole portfolio.
+When the tracker's `needs_review` flag is set for a holding (the price crossed a call price since the last review, or the next earnings report came out), run analyze-stock `refresh` on that holding alone, then steps 3 and 4 only if the result changes a move. Do not rerun the whole portfolio. Earnings re-runs normally come from the optional daily earnings check (CLAUDE.md, "Optional schedules").

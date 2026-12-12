@@ -37,7 +37,7 @@ Paths in commands: `scripts/` is this skill's scripts folder. `analyses/`, `data
 | No record in `data/valuations/` for this ticker | `full` |
 | The last full analysis is more than 12 months old | `full` |
 | A major event since the last record, or the owner asks for a full analysis | `full` |
-| A record exists, and an earnings report came out since it or the price crossed a verdict band (`record.py monthly-check` says so) | `refresh` |
+| A record exists, and an earnings report came out since it (`<project>/scripts/earnings_check.py` says so) or the price crossed a verdict band (`record.py monthly-check` says so) | `refresh` |
 | A record exists and none of the above applies | Nothing to run. The monthly check is a script. |
 | The valuer hands back "ESCALATE TO FULL" | Run `full` with a new valuer |
 | A private company with no market price | Out of scope. Say so. |
@@ -117,6 +117,8 @@ Leave out the price, whether the owner holds the stock, their cost basis, their 
 Follow `references/audit-and-decision.md` Parts 1, 2, 3, and 5 in order. It tells you how to fill the audit file and the commands that write and validate the record. Paste the output of each command. Part 4 (allocation and size) is for the monthly letter, not this run.
 
 Then finish the report: write the narrative first page above the start marker (`references/document-layouts.md`), with its numbers from `record.py headline <TICKER>`, and add part F (price audit) below the end marker. Rebuild the tracker data with `python3 <project>/scripts/build_tracker.py`, run `python3 <project>/scripts/validate.py`, and republish the `valuations` and `analyses` datasets as CLAUDE.md's "Republish data" describes, so the report opens when the owner taps the symbol. In a `portfolio-review` batch, the batch does the rebuild and republish once at the end.
+
+When this run re-ran a company that already had a record, log it: `python3 <project>/scripts/log_rerun.py <TICKER> --trigger <earnings|price_cross|monthly|event|asked> [--event-date <date>] --note "<the first page's one sentence on what changed>"`. A re-run that did not finish logs `--failed "<why>"` instead. The log is `reviews/reruns.jsonl`; the daily earnings check reads it so one report triggers one re-run.
 
 If the project is a git repo, commit the new files: `analyze <TICKER> (<mode>)`. The default `.gitignore` keeps analyses and valuations out of git, so usually only code changes are committed. Do not push unless the owner asks.
 

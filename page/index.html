@@ -165,6 +165,27 @@
   .pt-doc .pt-wrap { margin: 0 0 .9em; }
   .pt-doc table { font-size: 12px; }
   .pt-doc td.l { white-space: normal; min-width: 140px; }
+  /* Method view: how the analysis and my value are made. Static text; no data. */
+  .pt-mhero { position: relative; min-height: 380px; display: flex; flex-direction: column; justify-content: flex-end; background: #15171B center 60% / cover no-repeat; overflow: hidden; }
+  .pt-mhero::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(10,11,13,.45) 0%, rgba(10,11,13,.55) 45%, #0A0B0D 100%); }
+  .pt-mhero > *:not(.pt-avclose) { position: relative; z-index: 2; }
+  .pt-mhero > .pt-avclose { z-index: 3; }
+  .pt-mhero h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 400; letter-spacing: -0.03em; }
+  .pt-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+  .pt-steps li { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--fg2); }
+  .pt-steps .n { color: var(--muted); font-size: 20px; font-variant-numeric: tabular-nums; }
+  .pt-steps b { color: var(--fg); font-weight: 500; font-size: 15px; }
+  .pt-msec { display: flex; flex-direction: column; gap: 14px; padding-top: 28px; border-top: 1px solid var(--line2); }
+  .pt-msec h2 { font-size: clamp(20px, 2.6vw, 26px); }
+  .pt-msec .pt-doc th, .pt-msec .pt-doc td { white-space: normal; text-align: left; vertical-align: top; }
+  .pt-msec .pt-doc td:first-child { white-space: nowrap; color: var(--fg); }
+  .pt-formula { font-size: 15px; color: var(--fg); background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0 0 .9em; line-height: 1.6; }
+  .pt-msec .pt-doc table.pt-free td:first-child { white-space: normal; }
+  .pt-msec .pt-doc ul { list-style: disc; padding-left: 1.3em; }
+  .pt-msec .pt-doc ol { list-style: decimal; padding-left: 1.4em; }
+  .pt-msec .pt-doc li { margin-bottom: .45em; }
+  .pt-msec .pt-doc td.pt-nw { white-space: nowrap; }
+  .pt-toc { display: flex; flex-wrap: wrap; gap: 4px 6px; }
   /* Floating Top button: shows once the top of the open view has scrolled away. */
   /* claude.ai shows this page at full height and scrolls it from outside, so "fixed" would not float.
      The script places the button just above the bottom of the part of the page that is on screen. */
@@ -200,6 +221,7 @@
           <button type="button" data-go="returns">Returns</button>
           <button type="button" data-go="meeting">Meeting</button>
           <button type="button" data-go="details">Details</button>
+          <button type="button" data-method>How it works</button>
         </span>
         <!-- The account menu is built from the accounts in the data, so any number of accounts works. -->
         <select class="pt-select" id="pt-account" data-draw="account-select" data-source="accounts" aria-label="Account">
@@ -350,6 +372,7 @@
         <summary>How the calls work</summary>
         <div class="inner">
           <p class="pt-note" style="font-size: 13px"><b>My value</b> is what I think one share is worth today: the average of a bad, a middle, and a good future for the business, weighted by how likely each is. I set it before looking at the market price. Every stock gets the same rule. If the price is 20% or more below my value, the call is Buy. If it is 20% or more above, the call is Sell. In between, the call is Hold. Confidence is shown, but it does not change the rule. “Underpriced” and “overpriced” are the price’s gap to my value, recomputed at every price refresh. Return at today’s price is the yearly return a buyer earns holding from today’s price if my forecast comes true. Funds get a review but no call. Dividend yield is the last 12 months of dividends divided by the latest price. What to do in each account is in the monthly meeting.</p>
+          <button type="button" class="pt-btn" data-method style="align-self: flex-start">Read how each stock is valued</button>
         </div>
       </details>
       <p class="pt-note" style="margin-top: 12px">Prices refresh on the schedule you set, and on request. My values change in the monthly review, or early after an earnings report or when a price crosses a buy or sell line. This is analysis for the owner’s own decisions, not licensed financial advice.</p>
@@ -371,7 +394,340 @@
       <dl class="pt-facts" data-draw="av-facts" data-source="valuations"></dl>
       <div class="pt-secs" data-draw="av-sections" data-source="analyses"></div>
       <p class="pt-note" data-draw="av-date">—</p>
-      <button type="button" class="pt-btn" id="pt-back" style="align-self: flex-start">Back to all companies</button>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap">
+        <button type="button" class="pt-btn" id="pt-back">Back to all companies</button>
+        <button type="button" class="pt-btn" data-method>How my value is set</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Method view: how the analysis and my value are made. Replaces the overview while open. -->
+  <div id="pt-method" class="pt-av" hidden>
+    <header class="pt-mhero">
+      <button type="button" class="pt-avclose" id="pt-mclose" aria-label="Close how it works">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
+      <div class="pt-in pt-avtitle">
+        <span class="pt-eyebrow">How it works</span>
+        <h1 tabindex="-1" id="pt-mtitle">How each stock is valued</h1>
+        <p class="pt-avpv" style="max-width: 640px">Every stock gets one number, my value: what one share is worth today. The call compares the price with that number. This page explains how the number is built, how it is checked, and when it changes.</p>
+      </div>
+    </header>
+
+    <div class="pt-in" style="display: flex; flex-direction: column; gap: 36px">
+      <section style="display: flex; flex-direction: column; gap: 14px">
+        <h2>The short version</h2>
+        <ol class="pt-steps">
+          <li><span class="n">01</span><b>Gather the facts</b>In a full analysis, one agent collects the company’s filings and cites a source for every number. It never sees the stock price.</li>
+          <li><span class="n">02</span><b>Forecast three futures</b>A second agent, the valuer, writes a bad, a middle, and a good case for the business. Each case is ten years of cash the business produces for its owners.</li>
+          <li><span class="n">03</span><b>Turn cash into a value</b>A script converts each case’s future cash into today’s dollars, then weights the cases 25%, 50%, 25%. The result is my value. It is locked before anyone looks at the price.</li>
+          <li><span class="n">04</span><b>Bring in the price</b>Only now does the price come in. A script computes the call and the yearly return at today’s price. A big gap triggers an audit of the model, not a change to the value.</li>
+          <li><span class="n">05</span><b>Make the call</b>Buy at 80% of my value or below. Sell at 120% or above. Hold in between. The same rule applies to every stock.</li>
+        </ol>
+        <nav class="pt-toc" aria-label="Sections on this page">
+          <button type="button" class="pt-link" data-mgo="m-blind">Why the price stays hidden</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-cases">The three futures</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-value">From cash to a value</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-books">Financial statements</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-cash">Owner cash</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-forecast">The forecast</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-dcf">DCF arithmetic</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-claims">The balance sheet</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-sens">Stress tests</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-cost">Worked example: Costco</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-rate">The discount rate</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-conf">Confidence</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-call">The call</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-return">Return at today’s price</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-gap">When price and value disagree</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-when">When values change</button><span class="pt-muted">·</span>
+          <button type="button" class="pt-link" data-mgo="m-else">Funds and the monthly meeting</button>
+        </nav>
+      </section>
+
+      <section class="pt-msec" id="m-blind">
+        <h2>Why the price stays hidden</h2>
+        <div class="pt-doc">
+          <p>Once you know a stock trades at $200, it is hard to conclude it is worth $90. The price pulls every estimate toward itself. So the valuation is built without it.</p>
+          <ul>
+            <li>The agent that gathers facts and the valuer never open the price files, a quote, or the tracker. They may not use price-based measures like market multiples or beta.</li>
+            <li>The valuer’s work is saved as a locked file with a fingerprint. A script refuses any lock that was edited afterward.</li>
+            <li>If the price slipped through anyway (a filing that mentions it, for example), the exposure is logged and shown in the report.</li>
+            <li>A value changes only for new evidence, an error, or a better method, through a logged revision. A gap to the price is not a reason. Neither is owning the stock, liking it, or pushing back on the number.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-cases">
+        <h2>The three futures</h2>
+        <div class="pt-doc">
+          <p><b>The middle case is the best-supported outlook, not a cautious one.</b> If a result above it would surprise me as much as a result below it, it is the middle case. Caution belongs in three places only: the stress case, the confidence level, and how much to own. It never shades a growth rate or a margin “to be safe.”</p>
+          <p><b>The bad and good cases</b> are each a real story with causes, about a one-in-four outcome. They change the drivers the story changes, not every line by the same amount. The good case is checked against the company’s own ten-year record.</p>
+          <p><b>The weights start at 25% bad, 50% middle, 25% good.</b> They move only with a cited base rate: how often companies like this one actually did what the case assumes.</p>
+          <p><b>The outside view comes first.</b> Before forecasting, the valuer names a reference class (for example, large companies that grew sales 15% a year for a decade) and looks up how often that class hit the forecast. Evidence is needed in both directions. A forecast far above the class needs specific evidence. So does a forecast below the company’s own five-year record.</p>
+          <p><b>A stress case</b> describes a severe but plausible bad outcome. It is shown for judgment and sizing. It is not part of the weighting.</p>
+          <p><b>Each risk is counted once.</b> A company-specific risk (losing a customer, a lawsuit, a price war) goes in the cash forecasts. Only economy-wide risk goes in the discount rate. Charging the same risk in both places would count it twice.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-value">
+        <h2>From cash to a value</h2>
+        <div class="pt-doc">
+          <p><b>Owner cash</b> is the cash a business produces for its shareholders after the spending it needs to keep and grow the business. Each case forecasts ten years of it.</p>
+          <p><b>The years after ten</b> are the terminal value. Growth there costs investment, so growth with low returns adds little:</p>
+          <p class="pt-formula">Cash after year ten = next year’s earnings × (1 − growth ÷ return on new investment)</p>
+          <p>Long-run growth should not exceed the 10-year Treasury yield; the script warns when it does, and the report must justify any exception. An Exceptional business may keep returns above its discount rate. For most businesses, returns fade toward it. When more than 75% of the value sits past year ten, confidence drops.</p>
+          <p><b>A script does the arithmetic.</b> It converts each year’s cash to today’s dollars at the discount rate, adds cash and assets the forecast does not use, subtracts other claims, and divides by the diluted share count.</p>
+          <p class="pt-formula">My value = 25% × bad case + 50% × middle case + 25% × good case</p>
+          <p><b>A second method tests the first.</b> It is chosen to lean on different assumptions: value with no growth at all, book value plus excess returns for banks and insurers, or net asset value for holding companies. The two are never averaged. If they differ by more than a third, the report explains why. If they differ by more than double with no explanation, the stock is marked unresolved and gets no value.</p>
+          <p><b>Some stocks get no single number.</b> When the good case supplies most of the value or the range is very wide, the lock is marked “range only.” The call still uses the weighted value. When base-case cash cannot be built from the evidence, the stock is “unresolved” and shows no value at all. Both are findings, not failures.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-books">
+        <h2>Reading the financial statements</h2>
+        <div class="pt-doc">
+          <p>Every full analysis starts in the company’s own filings: the annual report (10-K), the latest quarterly report (10-Q), and the earnings release. A saved Python script records three to five years of history plus the latest quarters, each figure typed in from a cited filing, so every number can be traced and re-run.</p>
+          <div class="pt-wrap"><table>
+            <tr><th>Statement</th><th>What I take from it</th></tr>
+            <tr><td>Income statement</td><td>Sales growth, gross and operating margin, interest, tax rate, net income, and one-time items.</td></tr>
+            <tr><td>Cash flow statement</td><td>Operating cash flow, capital spending, stock compensation, working-capital swings, acquisitions, buybacks, dividends, and lease principal paid.</td></tr>
+            <tr><td>Balance sheet</td><td>Cash and investments, debt and when it comes due, leases, working capital, invested capital, pension gaps, minority interests, and preferred stock.</td></tr>
+            <tr><td>Notes and share data</td><td>Diluted share count, debt maturities by year, lease commitments, purchase obligations, segment results, and legal liabilities.</td></tr>
+          </table></div>
+          <p><b>Three grades come out of the history.</b></p>
+          <ul>
+            <li><b>Cash reliability</b>: operating cash flow divided by net income over five years. 90% or more is High, 70% to 90% is Medium, under 70% is Low. Profit that never turns into cash is not trusted.</li>
+            <li><b>Distributability</b>: how much of the cash could go to owners without hurting the business. High, Medium, or Low.</li>
+            <li><b>Reinvestment return</b>: the change in after-tax operating profit divided by the change in invested capital over three to five years. It shows what each new dollar put into the business earns.</li>
+          </ul>
+          <p><b>Accounting checks.</b> Before trusting the numbers, the analysis looks for warning signs: receivables or inventory growing faster than sales, revenue booked before the cash arrives, costs moved onto the balance sheet, acquisitions hiding weak growth in the core business, “adjusted” profit far above reported profit, reserve releases that flatter earnings, obligations kept off the balance sheet, and auditor changes or restatements. If the accounts cannot be trusted, the stock is marked unresolved and gets no value.</p>
+          <p><b>Sector rules change the recipe.</b> A playbook for each of 15 industries sets which numbers matter. Software subtracts stock pay, which can run 10% to 25% of revenue. Banks use distributable earnings, never free cash flow, because their debt is raw material. Real estate trusts start from funds from operations and add a net asset value. Holding companies count listed stakes at market value less deferred tax.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-cash">
+        <h2>Building owner cash from the cash flow statement</h2>
+        <div class="pt-doc">
+          <p>Reported free cash flow is a starting point, not the answer. The analysis adjusts it, step by step, to the cash an owner could actually take out each year.</p>
+          <div class="pt-wrap"><table>
+            <tr><th>Step</th><th>Adjustment</th><th>Why</th></tr>
+            <tr><td>Start</td><td>Operating cash flow</td><td>Cash the business took in after paying its running costs, interest, and taxes.</td></tr>
+            <tr><td>− Stock pay</td><td>Subtract stock compensation</td><td>It is a real cost paid in shares instead of cash. Counted once: the expense comes out here and today’s diluted share count is used, with no extra dilution later.</td></tr>
+            <tr><td>− Timing gains</td><td>Subtract working-capital gains that will reverse</td><td>Paying suppliers late or collecting customers early lifts one year’s cash and gives it back later.</td></tr>
+            <tr><td>− Repeat “one-time” costs</td><td>Subtract charges that keep coming back</td><td>A restructuring every year is an operating cost.</td></tr>
+            <tr><td>± Taxes</td><td>Adjust cash taxes to the long-run rate</td><td>Temporary breaks run out.</td></tr>
+            <tr><td>− Lease principal</td><td>Subtract finance-lease principal if it sits outside operating cash flow</td><td>Finance-lease payments work like loan repayments for buildings and equipment. Leaving them out would overstate the cash.</td></tr>
+            <tr><td>− Upkeep spending</td><td>Subtract maintenance investment</td><td>The spending needed to keep today’s business where it is. The result is owner cash before growth.</td></tr>
+            <tr><td>− Growth spending</td><td>Subtract growth investment, credited with the returns it earns</td><td>Growth is only worth paying for when it earns more than it costs. The result is distributable cash.</td></tr>
+            <tr><td>÷ Shares</td><td>Divide by the diluted share count</td><td>Gives owner cash per share. Buybacks are not assumed to shrink the count.</td></tr>
+          </table></div>
+          <p>The result is reconciled back to reported earnings, and any gap is explained. Low free cash flow alone does not mean poor quality: a company spending heavily on high-return growth can show little free cash today and still be worth a lot.</p>
+          <p>A forecast can also reach owner cash from the other end: net income, plus depreciation, less capital spending, working capital, and lease principal. The Costco example below works that way. Both routes must land on the same number for the same year.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-forecast">
+        <h2>The ten-year forecast</h2>
+        <div class="pt-doc">
+          <p>Each case is a small spreadsheet in code. It projects ten fiscal years from a handful of drivers, then turns them into owner cash:</p>
+          <ul>
+            <li><b>Revenue growth</b> for each year, usually starting near recent results and slowing toward the economy’s pace by year ten. Long growth claims are checked against base rates: how often companies of that size have grown that fast.</li>
+            <li><b>Operating margin</b> for each year, set from history, cost structure, and competition.</li>
+            <li><b>Reinvestment</b>: capital spending, working capital, and leases, often tied to each new dollar of revenue so faster growth costs more.</li>
+            <li><b>Interest and tax</b>: interest on debt as it refinances, and a long-run tax rate.</li>
+          </ul>
+          <p class="pt-formula">Owner cash = (operating profit − interest) × (1 − tax rate) + depreciation − capital spending ± working capital − lease principal</p>
+          <p>Bad and good cases change the drivers their story changes. A price war cuts margin; slower store openings cut growth and capital spending together. The same haircut is never applied to every line. A separate stress case, about a one-in-twenty outcome, is valued but left out of the weighting.</p>
+          <p>At least four forecasts are written down for checking later: next year’s revenue, margin, owner cash per share, and diluted shares, each with a low and high that should hold the result four times in five.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-dcf">
+        <h2>The DCF arithmetic</h2>
+        <div class="pt-doc">
+          <p>A discounted cash flow (DCF) turns future cash into today’s dollars. A dollar arriving in <i>t</i> years is worth 1 ÷ (1 + discount rate)<sup><i>t</i></sup> today. The script <code>dcf.py</code> does every step, so the same model file always gives the same value.</p>
+          <ol>
+            <li><b>Start from the latest balance sheet.</b> The model date is the last quarter-end. The first cash flow covers only the rest of the current fiscal year: the full-year forecast less what the company already earned.</li>
+            <li><b>Discount at mid-year.</b> Cash arrives through the year, not all on the last day, so each year’s cash is discounted from the middle of that year.</li>
+            <li><b>Add the terminal value.</b> Cash after year ten is next year’s earnings × (1 − growth ÷ return on new investment). That stream is valued as a growing perpetuity, cash ÷ (discount rate − growth), then discounted back. The script refuses a growth rate within one point of the discount rate, where the formula breaks down.</li>
+            <li><b>Bridge to equity</b> using the balance sheet (next section) and divide by diluted shares.</li>
+            <li><b>Roll forward to today.</b> The per-share value grows at the stock’s required return (the cost of equity) from the model date to the analysis date, less any dividends paid in between. A share is never valued below zero.</li>
+            <li><b>Weight the cases</b>: normally 25% bad, 50% middle, 25% good. The weights move only with a cited base rate.</li>
+          </ol>
+          <p class="pt-formula">Value of a case = Σ cash<sub>t</sub> ÷ (1 + r)<sup>t</sup> + terminal value, discounted the same way, + extra assets − other claims, then ÷ diluted shares</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-claims">
+        <h2>From business value to value per share: the balance sheet</h2>
+        <div class="pt-doc">
+          <p>The forecast values the operating business. The balance sheet decides how much of that belongs to each share. There are two ways to set it up, and every model picks one.</p>
+          <div class="pt-wrap"><table>
+            <tr><th>Basis</th><th>Used when</th><th>Cash flows are</th><th>Then add or subtract</th></tr>
+            <tr><td>Equity</td><td>Debt is low or stable, and for all financial companies</td><td>After interest and debt repayments: cash left for shareholders</td><td>+ excess cash, + other assets, − other claims. Debt is not subtracted, because the cash flows already paid it.</td></tr>
+            <tr><td>Firm</td><td>Debt is large or changing</td><td>Before interest: cash for lenders and shareholders together</td><td>+ cash and investments, + other assets, − debt, − leases (if the cash flows are before lease payments), − other claims</td></tr>
+          </table></div>
+          <p>On firm basis the discount rate is a blend of the stock’s required return and the after-tax cost of debt, weighted by the company’s target or book mix of equity and debt, never market values.</p>
+          <ul>
+            <li><b>Excess cash</b> is cash the business does not need to run. Cash for tills, payroll, and notes coming due stays with the business. Interest earned on excess cash is taken out of the forecast so it is not counted twice.</li>
+            <li><b>Other assets</b> are things that produce none of the forecast cash, such as stakes in other companies or idle land.</li>
+            <li><b>Other claims</b> are what someone else gets first: pension deficits, legal liabilities, preferred stock, and minority owners’ shares of subsidiaries.</li>
+            <li><b>Diluted shares</b> are today’s count as the company reports it, including options and stock awards. The count is checked against SEC data before the value is locked.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-sens">
+        <h2>Stress tests on the model</h2>
+        <div class="pt-doc">
+          <p>The script re-runs the whole model with one input moved at a time:</p>
+          <ul>
+            <li>Discount rate one point higher and one point lower.</li>
+            <li>Long-run growth one point higher and one point lower.</li>
+            <li><b>Full fade</b>: return on new investment after year ten set equal to the discount rate. This is the value if the company’s advantage is gone by year ten.</li>
+          </ul>
+          <p>An assumption is “decision-sensitive” when a plausible change moves the value 15% or more. Those assumptions become the report’s decisive questions, and their evidence is graded strong, moderate, or weak. The share of value that sits past year ten is reported too: above 75%, confidence drops.</p>
+          <p><b>A second method checks the DCF</b>: earnings power value (what today’s owner cash is worth with no growth), residual income for banks and insurers, a dividend model, asset value or sum of the parts, or a justified earnings multiple. The two are never averaged. A gap of more than a third needs an explanation.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-cost">
+        <h2>Worked example: Costco, December 11, 2026</h2>
+        <div class="pt-doc">
+          <p>This is Costco’s refresh after its first-quarter report for fiscal 2027. The numbers are a snapshot from that date and will go stale; the method will not. Money is in millions of dollars unless marked per share.</p>
+          <p><b>1. The statements.</b> Over fiscal 2021 to 2026, revenue grew from $195,929 to $303,154 and operating margin rose from 3.42% to 3.85%. Operating cash flow ran well above net income, so cash reliability is High. After-tax operating profit rose about 50 cents for each new dollar of invested capital, because suppliers fund much of the inventory. No accounting flags: in fiscal 2026 inventory grew 6.7% against sales growth of 10.1%, with no acquisitions, restatements, or auditor changes.</p>
+          <p><b>2. Basis and rate.</b> Debt is small, so the model uses the equity basis. Costco is in the defensive tier: 4.85% risk-free rate (carried from the prior analysis; the 10-year Treasury was 4.88%, too small a move to reset) + 3.75% stock premium − 1% defensive adjustment = <b>7.60%</b>.</p>
+          <p><b>3. Fiscal 2027, middle case.</b> Growth of 11.0% and a 3.83% margin give:</p>
+          <div class="pt-wrap"><table>
+            <tr><th>Line</th><th>Fiscal 2027</th><th>How it is set</th></tr>
+            <tr><td>Revenue</td><td class="pt-nw">$336,501</td><td>$303,154 × 1.11</td></tr>
+            <tr><td>Operating profit</td><td>$12,888</td><td>× 3.83% margin</td></tr>
+            <tr><td>Net income</td><td>$9,617</td><td>Less $150 interest, then 24.5% tax. Stock pay is already an expense here, and interest earned on surplus cash is left out.</td></tr>
+            <tr><td>+ Depreciation</td><td>$3,029</td><td>0.90% of revenue</td></tr>
+            <tr><td>− Capital spending</td><td>$7,800</td><td>An estimate informed by first-quarter spending of $2,180. Later years: depreciation + 15 cents per new revenue dollar.</td></tr>
+            <tr><td>+ Working capital</td><td>$1,667</td><td>5 cents per new revenue dollar: suppliers are paid after members buy.</td></tr>
+            <tr><td>− Lease principal</td><td>$135</td><td>0.04% of revenue</td></tr>
+            <tr><td><b>= Owner cash</b></td><td><b>$6,378</b></td><td>$14.36 a share</td></tr>
+            <tr><td>Rest of year only</td><td>$4,050</td><td>Less $2,481 already earned in the quarter, plus $153 of tax savings to come</td></tr>
+          </table></div>
+          <p><b>4. Ten years out.</b> Growth slows to 4.25% by fiscal 2036 and margin climbs to 4.31% by 2033, then holds. Owner cash reaches $15,320 in 2036. Year-11 earnings are $18,421. With 3.5% long-run growth and a 20% return on new investment, cash after year ten is $18,421 × (1 − 3.5 ÷ 20) = $15,198.</p>
+          <p><b>5. The arithmetic, middle case.</b></p>
+          <div class="pt-wrap"><table class="pt-free">
+            <tr><th>Piece</th><th>Amount</th></tr>
+            <tr><td>Ten years of cash, in today’s dollars</td><td>$74,573</td></tr>
+            <tr><td>Terminal value: $15,198 ÷ (7.60% − 3.5%) = $370,676, discounted about 9.3 years</td><td>$188,020 (72% of the total)</td></tr>
+            <tr><td>Operating value</td><td>$262,593</td></tr>
+            <tr><td>+ Excess cash: $23,198 cash and investments − $6,232 operating cash (2% of revenue) − $2,249 notes due − $13,314 special dividend declared before the Nov 22 balance sheet and paid Dec 4</td><td>$1,403</td></tr>
+            <tr><td>Equity value</td><td>$263,996</td></tr>
+            <tr><td>÷ 444.176 million diluted shares</td><td>$594.35</td></tr>
+            <tr><td>Rolled forward 19 days at 7.60%</td><td><b>$596.62 a share</b></td></tr>
+          </table></div>
+          <p><b>6. Weighting.</b> 25% × $393.64 (bad) + 50% × $596.62 (middle) + 25% × $803.77 (good) = <b>$597.66</b>. The stress case, $296.64, is shown but not weighted.</p>
+          <p><b>7. Stress tests.</b> Rate +1 point: $475.90. Rate −1 point: $802.39. Long-run growth ±1 point: $532.04 to $708.72. Full fade: $442.19. The earnings power value, with no growth at all, is $256.29.</p>
+          <p><b>8. The call.</b> Buy below $478.13, sell above $717.19. At $1,048.88 the stock was a Sell. A buyer at that price earns about 5.9% a year if the forecast comes true, against the 7.60% this risk calls for.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-rate">
+        <h2>The discount rate</h2>
+        <div class="pt-doc">
+          <p>The discount rate is the yearly return an investor needs for bearing this stock’s risk. A higher rate means future cash is worth less today.</p>
+          <p class="pt-formula">Discount rate = 10-year Treasury yield (at least 4%) + 3.75% for owning stocks + a risk-tier adjustment</p>
+          <div class="pt-wrap"><table>
+            <tr><th>Risk tier</th><th>Adjustment</th><th>Evidence that sets it</th></tr>
+            <tr><td>Defensive</td><td>−1 point</td><td>Sales fell less than 5%, or grew, in the last two recessions. Debt under about 1.5 times yearly operating profit.</td></tr>
+            <tr><td>Average</td><td>0</td><td>Sales fell 5% to 15% in recessions. Debt under about 3 times.</td></tr>
+            <tr><td>Cyclical or levered</td><td>+1.5 points</td><td>Sales fell more than 15%, or profit halved, in recessions. Or debt above about 3 times, or profit that swings with a commodity price.</td></tr>
+            <tr><td>Speculative</td><td>+3 points</td><td>Survival depends on new outside money or one unproven product.</td></tr>
+          </table></div>
+          <p>Only recession history and debt set the tier. An industry slump, a new rival, or a big spending plan goes in the cash forecasts instead. Similar businesses get the same tier.</p>
+          <p>Example: with the Treasury yield at 4.85%, a defensive company’s rate is 4.85% + 3.75% − 1% = 7.60%. An average company’s is 8.60%.</p>
+          <p>The 3.75% stock premium was lowered from 4.5% on November 26, 2026. At 4.5%, six randomly picked S&amp;P 500 control stocks came out priced at a median 1.14 times value, and none looked cheap. That pointed to a method that valued everything too low. At 3.75% the control group’s median is about 1.0. The premium is re-checked with each new control group.</p>
+          <p>A refresh keeps the prior Treasury yield unless it moved half a point or more, so small rate moves do not shift every value each month.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-conf">
+        <h2>Confidence</h2>
+        <div class="pt-doc">
+          <p>Confidence measures how wrong my value could be. A script scores it from four factors. The valuer supplies the inputs but does not pick the level.</p>
+          <div class="pt-wrap"><table>
+            <tr><th>Factor</th><th>0 points</th><th>1 point</th><th>2 points</th><th>3 points</th></tr>
+            <tr><td>Spread: (good − bad) ÷ my value</td><td>under 0.5</td><td>0.5 to 1.0</td><td>1.0 to 1.5</td><td>1.5 or more</td></tr>
+            <tr><td>Share of value past year ten</td><td>under 60%</td><td>60% to 75%</td><td>over 75%</td><td></td></tr>
+            <tr><td>How reliable the cash figures are</td><td>High</td><td>Medium</td><td>Low</td><td></td></tr>
+            <tr><td>Key questions with weak evidence</td><td>none</td><td>one</td><td>two or three</td><td></td></tr>
+          </table></div>
+          <p>0 to 2 points is High. 3 to 4 is Medium. 5 to 6 is Low. 7 or more is Very low. The valuer may move the level one step with a written reason; the record keeps both.</p>
+          <p>Each analysis also sets three key questions: the ones whose answers would move the value 15% or more. Weak evidence on them lowers confidence. It does not lower the value.</p>
+          <p>Confidence is shown on every stock, but it does not change the call. It matters for how much to own, which the monthly meeting decides.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-call">
+        <h2>The call</h2>
+        <div class="pt-doc">
+          <p class="pt-formula">Buy below = my value × 0.80 &nbsp;·&nbsp; Sell above = my value × 1.20</p>
+          <p>The call is Buy when the price is at or below the buy line, Sell at or above the sell line, and Hold in between. Example: if my value is $100, the call is Buy at $80 or less, Sell at $120 or more, and Hold from $80 to $120.</p>
+          <p>“Underpriced” and “overpriced” on each tile are the price’s gap to my value. They are recomputed at every price refresh, so a call can change between analyses while my value stays the same.</p>
+          <p>This fixed rule was adopted on November 26, 2026, to get a committed call on every stock. It replaced bands that widened as confidence fell and left most stocks “fairly priced.”</p>
+          <p>Each analysis also gives a rating, a short judgment with a named reason:</p>
+          <div class="pt-wrap"><table>
+            <tr><th>Call</th><th>Usual rating</th></tr>
+            <tr><td>Buy</td><td>Buy/Accumulate. Strong Buy when the business is High or Exceptional quality, confidence is High or Medium, and the stress case is well above zero.</td></tr>
+            <tr><td>Hold, price below my value</td><td>Starter Position for a High or Exceptional business with High or Medium confidence. Otherwise Hold/Watchlist.</td></tr>
+            <tr><td>Hold, price above my value</td><td>Hold/Watchlist</td></tr>
+            <tr><td>Sell</td><td>Avoid/Do Not Chase. That means do not buy more; it is not a bet against the stock.</td></tr>
+          </table></div>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-return">
+        <h2>Return at today’s price</h2>
+        <div class="pt-doc">
+          <p>This is the yearly return a buyer at today’s price earns by holding, if the weighted forecast comes true. It assumes nothing about where the price goes. The business’s cash does the work.</p>
+          <p>It is shown next to two numbers. The first is the stock’s discount rate (“needs X% for its risk”). A return below that rate means the price is above my value. The second is the 10-year Treasury yield, the return with no stock risk.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-gap">
+        <h2>When price and value disagree</h2>
+        <div class="pt-doc">
+          <p>Every valued stock gets an expectations test. For the two or three main drivers of value, it lays out what the price implies, what analysts expect, what the middle case assumes, and the evidence for any difference.</p>
+          <p>When the gap is large (price 40% or more away from my value, or outside the bad-to-good range), an audit checks the model first: share count, units, debt, leases, anything counted twice. Then it splits the gap into three kinds:</p>
+          <ul>
+            <li><b>Input error.</b> A wrong number. It is fixed through a logged revision.</li>
+            <li><b>Method rule.</b> A rule of the method that pushes value one way for this kind of company. It goes into the method log. A rule changes for all stocks at once, never for one.</li>
+            <li><b>Real disagreement.</b> I expect something different from the market. It needs named evidence. Without it, confidence drops one level. My value stays.</li>
+          </ul>
+          <p>A batch check also runs across all stocks. If the middle price-to-value ratio falls outside 0.80 to 1.25, the method itself is suspect, and the monthly review says so at the top.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-when">
+        <h2>When values change</h2>
+        <div class="pt-doc">
+          <ul>
+            <li><b>Full analysis:</b> the first time, once a year after that, and after a major event (an acquisition, a CEO change, a guidance cut).</li>
+            <li><b>Refresh:</b> after each earnings report (an optional daily check finds them), and when the price crosses a buy or sell line. A refresh updates the prior analysis and escalates to a full one if the value moves 15% or more.</li>
+            <li><b>Monthly review:</b> once a month on a fixed day, across all holdings (an optional schedule).</li>
+            <li><b>Prices:</b> weekly (an optional schedule) and on request. A price refresh moves the call and the gap, not my value.</li>
+          </ul>
+          <p>Every valued stock’s analysis makes at least four forecasts (next year’s revenue, margin, cash per share, and share count), each with a low-to-high range, plus checkpoints and events that would break or raise the case. The next analysis grades them, so the method’s track record is on file. Every re-run is logged with the value before and after.</p>
+        </div>
+      </section>
+
+      <section class="pt-msec" id="m-else">
+        <h2>Funds and the monthly meeting</h2>
+        <div class="pt-doc">
+          <p><b>Funds</b> are priced at what they hold, so they get a review and no value or call. The review covers what the fund holds, what it costs, how it is built (leveraged and option-income funds are flagged), how much it overlaps the stocks owned directly, and whether it fits its account.</p>
+          <p><b>What to do in each account</b> is decided in the monthly meeting, not in a stock’s analysis. My value is the same in every account; the right action is not. The meeting weighs each account’s purpose and date, how much to own given quality and confidence, overlap with the owner’s job and any private stock, a required return for picking a single stock over an index fund (10%, or the stock’s discount rate if higher), and the tax cost of any sale.</p>
+        </div>
+      </section>
+
+      <p class="pt-note">Method version 9, with the fixed 80%/120% rule and 3.75% stock premium from November 26, 2026. Settings live in the analyze-stock skill; each record stores the settings it used, so old values can be rerun. This is analysis for the owner’s own decisions, not licensed financial advice. It never places a trade.</p>
+      <button type="button" class="pt-btn" id="pt-mback" style="align-self: flex-start">Back to the portfolio</button>
     </div>
   </div>
   <button type="button" class="pt-totop" id="pt-totop" aria-label="Back to top" tabindex="-1" aria-hidden="true">
@@ -449,6 +805,7 @@
     photo: (t) => PHOTOS[t] || '',
     shortName: (n) => String(n || '').replace(/\s*\([^)]*\)\s*$/, '').replace(/,? (Inc\.?|Corporation|Class [A-C]|PBC Class A|Ltd)$/i, '').replace(/\.com$/, ''),
     open: (ticker) => {
+      pt.methodOn = false;
       pt.lastTile = ticker;
       dash.setParams({ ticker });
       pt.showAnalysis(true);
@@ -464,9 +821,26 @@
       if (tile) tile.focus({ preventScroll: true });
     },
     showAnalysis: (on) => {
-      document.getElementById('pt-main').hidden = on;
+      if (on) pt.methodOn = false;
+      const m = !on && !!pt.methodOn;
+      document.getElementById('pt-main').hidden = on || m;
       document.getElementById('pt-analysis').hidden = !on;
+      document.getElementById('pt-method').hidden = !m;
       if (pt.syncTop) pt.syncTop();
+    },
+    // The "How it works" page. Local state only, so it adds no filter to the page address.
+    openMethod: () => {
+      pt.methodOn = true;
+      if (dash.params().ticker) dash.setParams({ ticker: null });
+      pt.showAnalysis(false);
+      document.getElementById('pt-method').scrollIntoView({ block: 'start' });
+      document.getElementById('pt-mtitle').focus({ preventScroll: true });
+    },
+    closeMethod: () => {
+      pt.methodOn = false;
+      pt.showAnalysis(false);
+      document.getElementById('overview').scrollIntoView({ block: 'start' });
+      document.querySelector('#overview .pt-sr').focus({ preventScroll: true });
     },
   };
 
@@ -581,6 +955,12 @@
   document.querySelectorAll('#pt-account').forEach((sel) => sel.addEventListener('change', () => dash.setParams({ account: sel.value || null })));
   document.querySelectorAll('#pt-period').forEach((sel) => sel.addEventListener('change', () => dash.setParams({ period: sel.value })));
   document.querySelectorAll('#pt-close, #pt-back').forEach((b) => b.addEventListener('click', () => pt.close()));
+  document.querySelectorAll('[data-method]').forEach((b) => b.addEventListener('click', () => pt.openMethod()));
+  document.querySelectorAll('#pt-mclose, #pt-mback').forEach((b) => b.addEventListener('click', () => pt.closeMethod()));
+  document.querySelectorAll('[data-mgo]').forEach((b) => b.addEventListener('click', () => {
+    const el = document.getElementById(b.dataset.mgo);
+    if (el) el.scrollIntoView({ behavior: pt.motion(), block: 'start' });
+  }));
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
     const el = document.getElementById(b.dataset.go);
     if (el) el.scrollIntoView({ behavior: pt.motion(), block: 'start' });
@@ -594,7 +974,7 @@
     const btn = document.getElementById('pt-totop');
     const root = btn && btn.parentElement;
     if (!btn || !root || !('IntersectionObserver' in window)) return;
-    const tops = [document.getElementById('overview'), document.querySelector('.pt-avhero')].filter(Boolean);
+    const tops = [document.getElementById('overview'), document.querySelector('.pt-avhero'), document.querySelector('.pt-mhero')].filter(Boolean);
     const openTop = () => tops.find((el) => el.offsetParent !== null);
     const seen = new Map();
     const update = () => {
@@ -648,7 +1028,7 @@
     btn.addEventListener('click', () => {
       const open = openTop() || tops[0];
       open.scrollIntoView({ behavior: pt.motion(), block: 'start' });
-      const focusEl = open.querySelector('#pt-close') || document.querySelector('#overview .pt-sr');
+      const focusEl = open.querySelector('.pt-avclose') || document.querySelector('#overview .pt-sr');
       if (focusEl) focusEl.focus({ preventScroll: true });
     });
   })();
@@ -662,6 +1042,7 @@
   }
   dash.onData(syncControls);
 
+  { const mh = document.querySelector('.pt-mhero'); if (mh) mh.style.backgroundImage = HERO ? `url("${HERO}")` : 'radial-gradient(120% 80% at 60% 70%, #3A2A1E 0%, #14161B 55%, #0A0B0D 100%)'; }
   dash.draw('hero-bg', (el) => { syncControls(); el.style.backgroundImage = HERO ? `url("${HERO}")` : 'radial-gradient(120% 80% at 60% 70%, #3A2A1E 0%, #14161B 55%, #0A0B0D 100%)'; });
 
   // One-value drawings from the summary calc.
